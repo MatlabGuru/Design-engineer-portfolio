@@ -1,0 +1,16 @@
+# Python-specific files
+__pycache__/
+*.pyc
+
+# Virtual Environments (crucial not to upload this)
+venv/
+.venv/
+env/
+
+# IDE/Editor files (VS Code, etc.)
+.vscode/
+.idea/
+
+# Flask/Database files (CRUCIAL)
+site.db
+*.sqlite3

@@ -1,0 +1,8 @@
+Flask
+Flask-SQLAlchemy
+Flask-WTF
+Flask-Login
+Werkzeug
+Pillow
+gunicorn           # The production web server
+psycopg2-binary    # Allows Flask-SQLAlchemy to connect to PostgreSQL

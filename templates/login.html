@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Sign In{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div class="bg-white p-8 rounded-2xl shadow-2xl border border-gray-100">
+        <h1 class="text-3xl font-bold text-gray-900 mb-6 text-center">Portfolio Admin Sign In</h1>
+        <p class="text-gray-500 mb-8 text-center text-sm">Access the dashboard to manage projects and queries.</p>
+
+        <form method="POST" action="{{ url_for('login') }}" class="space-y-6">
+            {{ form.hidden_tag() }}
+
+            <div>
+                <label for="{{ form.username.id }}" class="block text-sm font-medium text-gray-700 mb-1">{{ form.username.label }}</label>
+                {{ form.username(class_="form-input", required=true) }}
+            </div>
+
+            <div>
+                <label for="{{ form.password.id }}" class="block text-sm font-medium text-gray-700 mb-1">{{ form.password.label }}</label>
+                {{ form.password(class_="form-input", required=true) }}
+            </div>
+
+            <div>
+                {{ form.submit(class_="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg shadow-xl transition duration-200 cursor-pointer disabled:bg-indigo-400") }}
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

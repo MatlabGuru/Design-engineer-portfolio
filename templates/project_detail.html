@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Project: {{ project.title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+
+    <!-- Back Button -->
+    <a href="{{ url_for('index') }}" class="inline-flex items-center text-indigo-600 hover:text-indigo-800 mb-6 font-medium transition duration-150">
+        <svg class="mr-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+        Back to Portfolio
+    </a>
+
+    <!-- Main Project Content -->
+    <div class="bg-white p-8 md:p-12 rounded-2xl shadow-2xl border border-gray-100">
+        <h1 class="text-4xl font-extrabold text-gray-900 mb-2">{{ project.title }}</h1>
+        <p class="text-sm text-gray-500 mb-8 border-b pb-4">Created: {{ project.created_at.strftime('%Y-%m-%d') }}</p>
+
+        <!-- Media Section: Image / Video Embed -->
+        <div class="mb-10 space-y-8">
+            {% if project.video_file %}
+                {% set video_url = url_for('static', filename='project_files/' + project.video_file) %}
+                <h2 class="text-2xl font-semibold text-gray-800 border-b-2 border-indigo-100 pb-1">Video Overview</h2>
+                <!-- Embed the video directly for playback -->
+                <div class="w-full bg-gray-900 rounded-lg overflow-hidden shadow-xl">
+                    <video controls class="w-full max-h-[70vh]">
+                        <source src="{{ video_url }}" type="video/mp4">
+                        Your browser does not support the video tag.
+                    </video>
+                </div>
+            {% else %}
+                {% set image_url = url_for('static', filename='project_files/' + project.image_file) %}
+                <h2 class="text-2xl font-semibold text-gray-800 border-b-2 border-indigo-100 pb-1">Primary Image</h2>
+                <img src="{{ image_url }}" 
+                     alt="{{ project.title }} Main Image" 
+                     class="w-full h-auto object-cover rounded-lg shadow-xl border border-gray-200"
+                     onerror="this.onerror=null;this.src='https://placehold.co/900x500/9C91E5/FFFFFF?text=No+Image+Available';">
+            {% endif %}
+        </div>
+        
+        <!-- Description & Technical Details -->
+        <h2 class="text-3xl font-bold text-gray-900 mb-4">Project Details</h2>
+        <div class="text-gray-700 leading-relaxed whitespace-pre-wrap">
+            {{ project.description }}
+        </div>
+
+        <!-- Links and Downloads -->
+        <div class="mt-10 pt-6 border-t border-gray-200 flex flex-wrap gap-4 items-center">
+            {% if project.link %}
+            <a href="{{ project.link }}" target="_blank" class="flex items-center bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-full shadow-lg transition duration-200">
+                <svg class="mr-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                View Live Project
+            </a>
+            {% endif %}
+            
+            {% if project.download_file %}
+            {% set download_url = url_for('static', filename='project_files/' + project.download_file) %}
+            <a href="{{ download_url }}" target="_blank" download class="flex items-center bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-full shadow-lg transition duration-200">
+                <svg class="mr-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Download Files
+            </a>
+            {% endif %}
+
+            {% if project.video_file and not project.video_file %}
+                <!-- If video is not embedded above, offer a direct link if one was uploaded -->
+                {% set video_url_link = url_for('static', filename='project_files/' + project.video_file) %}
+                <a href="{{ video_url_link }}" target="_blank" class="flex items-center text-gray-600 hover:text-gray-800 font-medium py-3 px-6 rounded-full border border-gray-300 transition duration-200">
+                    <svg class="mr-2 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.55 2.275a.75.75 0 010 1.35L15 16V10zm-3 8v-6h3.75a.75.75 0 000-1.5H12V6a2.25 2.25 0 00-4.5 0v12a2.25 2.25 0 004.5 0zM12 12h.01"></path></svg>
+                    Watch Video (External)
+                </a>
+            {% endif %}
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}S. Chen | Electronic Engineering Portfolio{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+    <!-- About Section -->
+    <section class="mb-12 bg-white p-8 rounded-3xl shadow-2xl border border-gray-100">
+        <div class="flex flex-col md:flex-row items-center space-y-6 md:space-y-0 md:space-x-10">
+            <img class="w-32 h-32 object-cover rounded-full shadow-lg border-4 border-indigo-100" src="{{ about.image_url }}" alt="{{ about.name }}'s Profile Picture">
+            <div>
+                <h1 class="text-4xl font-extrabold text-gray-900 mb-1">{{ about.name }}</h1>
+                <p class="text-xl font-semibold text-indigo-600 mb-4">{{ about.title }}</p>
+                <p class="text-gray-600 leading-relaxed">{{ about.bio }}</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Projects Grid -->
+    <section class="mt-16">
+        <h2 class="text-3xl font-bold text-gray-900 mb-8 border-b-4 border-indigo-200 pb-2">My Latest Projects</h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {% for project in projects %}
+            <!-- WRAP THE ENTIRE CARD IN AN ANCHOR TAG THAT LINKS TO THE DETAIL PAGE -->
+            <a href="{{ url_for('project_detail', project_id=project.id) }}" class="block">
+                <div class="bg-white rounded-xl shadow-xl overflow-hidden transform hover:scale-[1.02] transition duration-300 border-t-8 border-indigo-500 hover:shadow-indigo-300/50 h-full">
+                    
+                    <!-- Project Image -->
+                    <div class="h-48 w-full overflow-hidden">
+                        {% set image_url = url_for('static', filename='project_files/' + project.image_file) %}
+                        <img class="w-full h-full object-cover transition duration-300 hover:scale-105" 
+                             src="{{ image_url }}" 
+                             alt="Image for {{ project.title }}"
+                             onerror="this.onerror=null;this.src='https://placehold.co/600x400/9C91E5/FFFFFF?text=No+Image';">
+                    </div>
+
+                    <div class="p-6">
+                        <h3 class="text-2xl font-bold text-gray-900 mb-3">{{ project.title }}</h3>
+                        <p class="text-gray-600 text-sm mb-4 line-clamp-3">{{ project.description }}</p>
+                        <p class="text-xs text-gray-400 mb-4">Added: {{ project.created_at.strftime('%Y-%m-%d') }}</p>
+                        
+                        <!-- Note: Live Demo/Download/Video buttons are removed from the card 
+                             summary here and moved to the detail page for a cleaner look. 
+                             The card itself is now the primary link. -->
+                    </div>
+                </div>
+            </a>
+            {% else %}
+            <div class="md:col-span-3 text-center py-10 bg-gray-100 rounded-xl">
+                <p class="text-gray-500 text-lg">No projects added yet. Check back soon!</p>
+            </div>
+            {% endfor %}
+        </div>
+
+    </section>
+
+    <!-- Call to Action for Contact -->
+    <div class="mt-16 text-center bg-indigo-600 p-12 rounded-3xl shadow-xl border border-indigo-700">
+        <h3 class="text-3xl font-extrabold text-white mb-4">Ready to Collaborate?</h3>
+        <p class="text-indigo-100 mb-6">Let's build something amazing together. Send me a message!</p>
+        <a href="{{ url_for('contact') }}" class="inline-block bg-white hover:bg-gray-100 text-indigo-700 font-bold py-3 px-8 rounded-full shadow-2xl transition duration-300 transform hover:scale-105">
+            Submit a Query
+        </a>
+    </div>
+
+</div>
+{% endblock %}
