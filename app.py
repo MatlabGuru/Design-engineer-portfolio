@@ -63,6 +63,20 @@ def create_initial_admin():
             print("Username: admin | Password: password123")
             print("!!! PLEASE CHANGE THE PASSWORD IMMEDIATELY AFTER FIRST LOGIN !!!")
 
+
+# --- TEMPORARY DEPLOYMENT ROUTE (MUST BE DELETED AFTER FIRST RUN) ---
+@app.route('/setup-db-init-route-delete-me')
+def setup_db():
+    """TEMPORARY ROUTE: Initializes the database and creates the admin user."""
+    # Only allow this route to run if we are in a production environment (i.e., DATABASE_URL is set)
+    if os.environ.get('DATABASE_URL'):
+        with app.app_context():
+            db.create_all()
+            create_initial_admin()
+        return "Database tables created successfully and initial admin user configured. **NOW DELETE THIS ROUTE IMMEDIATELY**"
+    return "Database setup can only be run in a production environment."
+# -------------------------------------------------------------------
+
 # --- Routes: Public Portfolio View ---
 
 @app.route('/')
