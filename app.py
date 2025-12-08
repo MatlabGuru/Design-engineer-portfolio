@@ -1,9 +1,6 @@
 import os
-import secrets # Used for generating secure filenames
-from PIL import Image # Used for resizing images (pip install Pillow)
 from flask import Flask, render_template, redirect, url_for, flash, request
 from werkzeug.security import generate_password_hash, check_password_hash
-from werkzeug.utils import secure_filename # Used to secure filenames
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from datetime import datetime
 
@@ -15,64 +12,22 @@ from forms import LoginForm, ProjectForm, QueryForm
 app = Flask(__name__)
 # Set a strong, random secret key for session management and security
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'a_default_secret_key_for_dev')
-# Configure SQLite database URI. Creates a file named 'site.db'.
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///site.db'
+
+# --------------------------------------------------------------------------------
+# CRITICAL CHANGE: Use environment variable for PostgreSQL (Vercel)
+# If DATABASE_URL is set (on Vercel), use it. Otherwise, use local SQLite.
+database_url = os.environ.get('DATABASE_URL')
+if database_url and database_url.startswith("postgres://"):
+    # Fix URL for SQLAlchemy compatibility if using modern database URL format
+    # This replacement is necessary for older SQLAlchemy versions
+    database_url = database_url.replace("postgres://", "postgresql://", 1)
+    app.config['SQLALCHEMY_DATABASE_URI'] = database_url
+else:
+    # Use local SQLite for development
+    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///site.db'
+# --------------------------------------------------------------------------------
+
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-
-# New Configuration for Uploads
-UPLOAD_FOLDER = os.path.join(app.root_path, 'static/project_files')
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-
-# Ensure the upload directory exists
-if not os.path.exists(UPLOAD_FOLDER):
-    os.makedirs(UPLOAD_FOLDER)
-
-# Allowed file extensions for validation
-ALLOWED_IMAGE_EXTENSIONS = {'png', 'jpg', 'jpeg'}
-ALLOWED_VIDEO_EXTENSIONS = {'mp4', 'mov', 'avi'}
-ALLOWED_DOWNLOAD_EXTENSIONS = {'pdf', 'zip', 'rar', 'doc', 'docx', 'txt', 'pptx', 'xlsx'}
-# Combined extensions for Query file uploads (must match what is used in forms.py)
-ALLOWED_QUERY_EXTENSIONS = ALLOWED_DOWNLOAD_EXTENSIONS.union(ALLOWED_IMAGE_EXTENSIONS).union({'sch', 'brd', 'dxf', 'dwg'})
-
-# --- Utility Functions for File Management ---
-
-def allowed_file(filename, allowed_extensions):
-    """Checks if a filename has an allowed extension."""
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in allowed_extensions
-
-def save_file(form_file, allowed_extensions, size_limit=None):
-    """
-    Saves the uploaded file with a secure, random filename and returns the new filename.
-    Returns None if the file is invalid or not provided.
-    """
-    if form_file.data:
-        filename = form_file.data.filename
-        if filename != '' and allowed_file(filename, allowed_extensions):
-            random_hex = secrets.token_hex(8)
-            _, f_ext = os.path.splitext(filename)
-            file_fn = random_hex + f_ext
-            
-            # Use secure_filename to prevent directory traversal attacks
-            secure_name = secure_filename(file_fn)
-            file_path = os.path.join(app.config['UPLOAD_FOLDER'], secure_name)
-
-            # Optional: Resize image if it's an image file
-            if f_ext.lower().lstrip('.') in ALLOWED_IMAGE_EXTENSIONS:
-                try:
-                    i = Image.open(form_file.data)
-                    # Resize image for optimal web display (e.g., max width 800px)
-                    i.thumbnail((800, 800))
-                    i.save(file_path)
-                except Exception as e:
-                    print(f"Error processing image with Pillow: {e}")
-                    # Fallback to saving raw file if PIL fails
-                    form_file.data.save(file_path)
-            else:
-                # Save the raw file for videos, downloads, or non-image queries
-                form_file.data.save(file_path)
-            
-            return secure_name
-    return None
 
 # --- Initialize Extensions ---
 init_db(app) # Initialize SQLAlchemy with the Flask app
@@ -116,36 +71,23 @@ def index():
     projects = Project.query.order_by(Project.created_at.desc()).all()
     # Mock 'about' data - Replace this with your actual details
     about_data = {
-        'name': 'M Saadat UlHaq Khan',
-        'title': 'Design,Simulation and Development Engineer',
-        'bio': 'I am an Electronic Engineer specializing in the complete product lifecycle, from initial design and simulation to development and validation. My expertise lies in translating complex specifications into robust, high-performance hardware solutions, utilizing advanced simulation tools to ensure reliability and efficiency before manufacturing. This portfolio showcases my work in PCB design, analog/digital circuit development, and system integration.',
-        'image_url': '/static/profile_picture.png'
+        'name': 'Your Name',
+        'title': 'Software Developer & Data Scientist',
+        'bio': "Welcome to my digital space! I specialize in Python-based web development and data analysis. This portfolio showcases projects that blend technical skill with practical application. Feel free to browse and reach out with any questions!",
+        'image_url': 'https://placehold.co/150x150/000000/FFFFFF/png?text=Profile'
     }
     return render_template('index.html', projects=projects, about=about_data)
 
-# FIX: This route is correctly placed here to be registered by Flask when the app starts.
-@app.route('/project/<int:project_id>')
-def project_detail(project_id):
-    """Public view for a single project, fetching all stored media."""
-    project = Project.query.get_or_404(project_id)
-    return render_template('project_detail.html', project=project)
-
-
 @app.route('/contact', methods=['GET', 'POST'])
 def contact():
-    """Public form for submitting audience queries, supporting file uploads via QueryForm."""
+    """Public form for submitting audience queries."""
     form = QueryForm()
-    
     if form.validate_on_submit():
-        # 1. Handle Query File Upload (Optional)
-        query_fn = save_file(form.query_file, ALLOWED_QUERY_EXTENSIONS)
-
         try:
             new_query = Query(
                 name=form.name.data,
                 email=form.email.data,
-                message=form.message.data,
-                query_file=query_fn # Store the filename (or None)
+                message=form.message.data
             )
             db.session.add(new_query)
             db.session.commit()
@@ -204,29 +146,17 @@ def admin_dashboard():
 @login_required
 def add_project():
     """Admin page to add a new project."""
-    # Note: enctype="multipart/form-data" is required in the HTML form for file uploads
     form = ProjectForm()
     if form.validate_on_submit():
         try:
-            # 1. Handle File Uploads
-            image_fn = save_file(form.image_file, ALLOWED_IMAGE_EXTENSIONS)
-            video_fn = save_file(form.video_file, ALLOWED_VIDEO_EXTENSIONS)
-            download_fn = save_file(form.download_file, ALLOWED_DOWNLOAD_EXTENSIONS)
-            
-            # 2. Create Project Entry
             project = Project(
                 title=form.title.data,
                 description=form.description.data,
-                link=form.link.data,
-                # Use uploaded filenames, falling back to existing/default if not provided
-                image_file=image_fn if image_fn else 'default.png', 
-                video_file=video_fn,
-                download_file=download_fn
+                link=form.link.data
             )
             db.session.add(project)
             db.session.commit()
             flash('New project added successfully!', 'success')
-            # Redirect to the new detail page or dashboard
             return redirect(url_for('admin_dashboard'))
         except Exception as e:
             db.session.rollback()
@@ -247,27 +177,9 @@ def edit_project(project_id):
     
     if form.validate_on_submit():
         try:
-            # 1. Handle File Uploads (Only replace if a new file is provided)
-            image_fn = save_file(form.image_file, ALLOWED_IMAGE_EXTENSIONS)
-            video_fn = save_file(form.video_file, ALLOWED_VIDEO_EXTENSIONS)
-            download_fn = save_file(form.download_file, ALLOWED_DOWNLOAD_EXTENSIONS)
-
-            # 2. Update Project Data
             project.title = form.title.data
             project.description = form.description.data
             project.link = form.link.data
-            
-            # Update file fields only if a new file was uploaded
-            if image_fn:
-                # TODO: Add logic here to delete old image file from the filesystem if needed
-                project.image_file = image_fn
-            if video_fn:
-                # TODO: Add logic here to delete old video file from the filesystem if needed
-                project.video_file = video_fn
-            if download_fn:
-                # TODO: Add logic here to delete old download file from the filesystem if needed
-                project.download_file = download_fn
-                
             db.session.commit()
             flash('Project updated successfully!', 'success')
             return redirect(url_for('admin_dashboard'))
@@ -275,8 +187,7 @@ def edit_project(project_id):
             db.session.rollback()
             flash(f'An error occurred while updating the project: {e}', 'error')
     
-    # Pre-populate the form for GET request
-    return render_template('add_project.html', title=f'Edit Project: {project.title}', form=form, project=project)
+    return render_template('add_project.html', title=f'Edit Project: {project.title}', form=form)
 
 @app.route('/admin/project/<int:project_id>/delete', methods=['POST'])
 @login_required
@@ -285,7 +196,6 @@ def delete_project(project_id):
     project = db.session.get(Project, project_id)
     if project:
         try:
-            # TODO: Add logic here to delete associated files (image, video, download) from the file system
             db.session.delete(project)
             db.session.commit()
             flash(f'Project "{project.title}" deleted.', 'info')
@@ -312,7 +222,6 @@ def delete_query(query_id):
     query = db.session.get(Query, query_id)
     if query:
         try:
-            # TODO: Add logic here to delete associated query_file from the file system
             db.session.delete(query)
             db.session.commit()
             flash('Query deleted.', 'info')
@@ -328,7 +237,7 @@ def delete_query(query_id):
 if __name__ == '__main__':
     # Initialize DB and create admin user if necessary before running the app
     with app.app_context():
-        # This will create the database file and the tables defined in models.py
         db.create_all()
     create_initial_admin()
+    # Run the application
     app.run(debug=True)
